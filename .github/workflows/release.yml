@@ -34,7 +34,7 @@ jobs:
           node-version: "lts/*"
           cache: npm
       - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@v10.4.0
       - name: Install release dependencies
         run: npm clean-install
       - name: Release
