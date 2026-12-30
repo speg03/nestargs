@@ -88,9 +88,9 @@ For example, `_first_name_` under `user_profile` becomes the option
 
 ### JSON values for lists and deep dictionaries
 
-Lists are supplied as one JSON array argument. Dictionaries deeper than
-`max_depth` are supplied as one JSON object argument. Their default values remain
-structured Python values when the option is omitted.
+Lists are supplied as one JSON array argument. Empty dictionaries and
+dictionaries deeper than `max_depth` are supplied as one JSON object argument.
+Their default values remain structured Python values when the option is omitted.
 
 ```python
 import nestargs

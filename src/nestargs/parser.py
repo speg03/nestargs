@@ -145,8 +145,8 @@ class NestedArgumentParser(argparse.ArgumentParser):
     ):
         """Create ArgumentDefinition objects from a nested dictionary.
 
-        Lists, and dictionaries deeper than max_depth, are treated as a single CLI argument
-        whose value is supplied as JSON (array/object respectively).
+        Lists, empty dictionaries, and dictionaries deeper than max_depth are treated as
+        a single CLI argument whose value is supplied as JSON (array/object respectively).
         """
         if not isinstance(values, dict):
             raise TypeError(f"values must be dict, got {type(values).__name__}")
@@ -177,7 +177,7 @@ class NestedArgumentParser(argparse.ArgumentParser):
                 )
 
                 if isinstance(value, dict):
-                    if depth < max_depth:
+                    if value and depth < max_depth:
                         _walk(value, depth + 1, current_path)
                     else:
                         _add_definition(
