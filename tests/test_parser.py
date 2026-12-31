@@ -266,3 +266,74 @@ class TestNestedArgumentParser:
                 dest="user/name",
             )
         ]
+
+    def test_add_arguments_from_dict_parses_empty_nested_dict_as_json(self):
+        parser = NestedArgumentParser()
+        config = {"db": {}, "app": {"host": "localhost"}}
+
+        definitions = parser.create_argument_definitions_from_dict(
+            config,
+            max_depth=1,
+        )
+        assert definitions == [
+            ArgumentDefinition(
+                "--db",
+                default={},
+                type=definitions[0].type,
+                dest="db",
+            ),
+            ArgumentDefinition(
+                "--app.host",
+                default="localhost",
+                type=str,
+                dest="app.host",
+            ),
+        ]
+        assert definitions[0].type('{"host": "127.0.0.1"}') == {"host": "127.0.0.1"}
+        with pytest.raises(ArgumentTypeError):
+            definitions[0].type("[]")
+        with pytest.raises(ArgumentTypeError):
+            definitions[0].type("not json")
+
+        parser.add_arguments_from_dict(config, max_depth=1)
+        default_args = parser.parse_args([])
+        assert default_args.db == {}
+        assert default_args.app.host == "localhost"
+
+        args = parser.parse_args(["--db", '{"host": "127.0.0.1"}'])
+        assert args.db == {"host": "127.0.0.1"}
+        assert args.app.host == "localhost"
+
+        with pytest.raises(SystemExit):
+            parser.parse_args(["--db", "[]"])
+
+    def test_add_arguments_from_dict_parses_deep_empty_nested_dict_as_json(self):
+        parser = NestedArgumentParser()
+        parser.add_arguments_from_dict(
+            {"app": {"db": {}, "host": "localhost"}},
+            max_depth=2,
+        )
+
+        default_args = parser.parse_args([])
+        assert default_args.app.db == {}
+        assert default_args.app.host == "localhost"
+
+        args = parser.parse_args(["--app.db", '{"port": 5432}'])
+        assert args.app.db == {"port": 5432}
+        assert args.app.host == "localhost"
+
+    def test_create_argument_definitions_from_empty_dict_returns_empty_list(self):
+        parser = NestedArgumentParser()
+        assert parser.create_argument_definitions_from_dict({}, max_depth=1) == []
+
+    def test_create_argument_definitions_from_dict_rejects_empty_dict_collision(self):
+        parser = NestedArgumentParser()
+
+        with pytest.raises(
+            ValueError,
+            match=r"Option name collision: '--foo-bar'.*'foo_bar'.*'_foo_bar_'",
+        ):
+            parser.create_argument_definitions_from_dict(
+                {"foo_bar": {}, "_foo_bar_": "second"},
+                max_depth=1,
+            )
